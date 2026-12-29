@@ -88,7 +88,7 @@ h1{font-size:clamp(28px,7vw,46px);line-height:1.05;letter-spacing:-.02em}
  <div class="tools"><input id="q" type="search" placeholder="Album, artiste, étiquette, note" aria-label="Rechercher dans le bac"><select id="sort" aria-label="Trier"><option value="ord">Ordre du bac</option><option value="art">Artiste</option><option value="nom">Titre</option></select></div>
  <div class="flt"><button id="ffav" aria-pressed="false">Favoris</button><button id="all">Charger toutes mes playlists</button><span id="count"></span></div>
  <div class="grid" id="grid"></div><button class="line" id="more" hidden>Afficher plus</button>
- <footer>Musique, titres et pochettes fournis par Spotify. Les tranches et les dos sont dessinés par My Disco. Vos notes restent sur cet appareil. <button id="out" hidden>Se déconnecter</button></footer>
+ <footer>Musique, titres et pochettes fournis par Spotify. Les tranches et les dos sont dessinés par My Disco. Vos notes restent sur cet appareil. Mise à jour automatique à l'ouverture, au plus toutes les 10 minutes. <button id="out" hidden>Se déconnecter</button></footer>
 </main>
 
 <style>
@@ -165,12 +165,14 @@ const bacs=()=>[...BASE,...S.lists];
 async function fill(b,force){if(b.id==="tout"||(S.bacs[b.id]&&!force))return;const out=[];let u=b.u||"/playlists/"+b.id.split(":")[2]+"/items?limit=50";
  for(let n=0;u&&n<(b.id==="alb"?100:20);n++){const r=await api(u);for(const x of r?.items||[]){const t=x.item||x.track;put1(x.album||t?.album,out)}u=b.one?null:r?.next}
  S.bacs[b.id]=[...new Set(out)];keep()}
-async function lists(){const me=await api("/me"),L=[];let u="/me/playlists?limit=50";for(let n=0;u&&n<20;n++){const r=await api(u);for(const p of r?.items||[])if(p&&(p.owner?.id===me.id||p.collaborative))L.push({id:p.uri,name:(p.name||"Sans nom").trim()});u=r?.next}
+async function lists(){const me=await api("/me"),L=[];let u="/me/playlists?limit=50";for(let n=0;u&&n<20;n++){const r=await api(u);for(const p of r?.items||[])if(p&&(p.owner?.id===me.id||p.collaborative))L.push({id:p.uri,name:(p.name||"Sans nom").trim(),snap:p.snapshot_id||""});u=r?.next}
  S.lists=L;for(const k in S.bacs)if(k.startsWith("spotify:")&&!L.some(l=>l.id===k))delete S.bacs[k];keep()}
-async function sync(force){if(!on||busy)return;busy=true;$("sync").disabled=true;say("");let err=null;draw();
- for(const f of[()=>fill(BASE[1],force),()=>force||!S.lists.length?lists():0,()=>fill(BASE[2],force),()=>fill(BASE[3],force),async()=>{const c=S.lists.find(l=>l.id===S.cur);if(c)await fill(c,force)}]){try{await f()}catch(e){err=e;if(["auth","net","slow",429].includes(e?.code))break}draw()}
- busy=false;$("sync").disabled=false;if(!bacs().some(b=>b.id===S.cur))S.cur="alb";if(err)say(why(err));else{S.at=Date.now();keep()}draw(true)}
-async function pick(id){S.cur=id;limit=48;idx=0;keep();draw(true);const b=bacs().find(x=>x.id===id);if(!on||!b||S.bacs[id]||id==="tout")return;
+let tried=0;const FRESH=6e5;
+function auto(){if(on&&!busy&&!document.hidden&&Date.now()-S.at>FRESH&&Date.now()-tried>6e4)sync(true,true)}
+async function sync(force,quietly){if(!on||busy)return;busy=true;tried=Date.now();$("sync").disabled=true;say("");let err=null;draw();
+ for(const f of[()=>fill(BASE[1],force),()=>force||!S.lists.length?lists():0,()=>fill(BASE[2],force),()=>fill(BASE[3],force),async()=>{S.snaps??={};for(const l of S.lists)if(l.id===S.cur||S.bacs[l.id]){const old=!l.snap||S.snaps[l.id]!==l.snap;await fill(l,force&&old);S.snaps[l.id]=l.snap;keep()}}]){try{await f()}catch(e){err=e;if(["auth","net","slow",429].includes(e?.code))break}draw()}
+ busy=false;$("sync").disabled=false;if(!bacs().some(b=>b.id===S.cur))S.cur="alb";if(err){const t=why(err);if(!quietly||err.code==="auth"||!Object.keys(S.albums).length)say(t)}else{S.at=Date.now();keep()}draw()}
+async function pick(id){S.cur=id;limit=48;idx=0;shown=[];keep();draw(true);const b=bacs().find(x=>x.id===id);if(!on||!b||S.bacs[id]||id==="tout")return;
  say("Lecture de « "+b.name+" »…");try{await fill(b);say("")}catch(e){say(why(e))}if(S.cur===id)draw(true)}
 async function all(){if(!on||busy)return;busy=true;$("all").disabled=true;let n=0,bad=0;const L=S.lists.filter(l=>!S.bacs[l.id]);
  for(const l of L){say(`Playlist ${++n} sur ${L.length} : ${l.name}`);try{await fill(l)}catch(e){bad++;if(["auth","slow",429].includes(e?.code)){why(e);break}}draw()}
@@ -182,7 +184,7 @@ async function play(a,track,tell=say){if(!on)return;tell("Lancement sur Spotify�
 
 /* affichage */
 const M=u=>meta[u.split(":")[2]]||{};
-function list(){const u=S.cur==="tout"?Object.keys(S.albums):S.bacs[S.cur]||[],n=norm(q);
+function list(){const u=S.cur==="tout"?[...new Set(Object.values(S.bacs).flat())]:S.bacs[S.cur]||[],n=norm(q);
  let L=u.map(x=>S.albums[x]).filter(Boolean).filter(a=>{const m=M(a.uri);return(!fav||m.fav)&&(!n||norm([a.name,a.artist,m.tags,m.note].join(" ")).includes(n))});
  const c=new Intl.Collator("fr",{sensitivity:"base",numeric:true});
  if(S.sort==="art")L.sort((a,b)=>c.compare(a.artist,b.artist)||c.compare(a.name,b.name));if(S.sort==="nom")L.sort((a,b)=>c.compare(a.name,b.name));return L}
@@ -191,7 +193,7 @@ function draw(reset){const L=list();$("chips").innerHTML=bacs().map(b=>`<button 
  $("count").textContent=L.length+(L.length>1?" disques":" disque");
  $("grid").innerHTML=L.slice(0,limit).map(a=>{const m=M(a.uri),t=m.fav?"Favori":"";return`<button data-u="${esc(a.uri)}">${real(a)}<strong>${esc(a.name)}</strong><span class="a">${esc(a.artist)}</span>${t?`<span class="m">${esc(t)}</span>`:""}</button>`}).join("");
  $("more").hidden=L.length<=limit;
- const s=L.map(a=>a.uri).join();shown=L;tone=new Map();let was=-1;for(const a of L){let c=hash(a)%PAL.length;if(c===was)c=(c+4)%PAL.length;tone.set(a.uri,was=c)}
+ const s=L.map(a=>a.uri).join();{const u=shown[idx]?.uri,k=u?L.findIndex(a=>a.uri===u):-1;if(k>=0)idx=k}shown=L;tone=new Map();let was=-1;for(const a of L){let c=hash(a)%PAL.length;if(c===was)c=(c+4)%PAL.length;tone.set(a.uri,was=c)}
  if(s!==sig||reset||!L.length){sig=s;for(const k in recs)delete recs[k];$("floor").innerHTML=L.length?"":`<p class="empty">${busy?"On sort les disques…":q||fav?"Aucun disque ne correspond.":"Ce bac est vide pour l'instant."}</p>`;
  $("crate").innerHTML="<i></i>".repeat(L.length);idx=Math.min(idx,Math.max(0,L.length-1));go(idx,"auto")}wake()}
 /* la bascule : debout sur la tranche pendant le défilement, le disque central pivote de face à l'arrêt */
@@ -237,7 +239,7 @@ try{meta=JSON.parse(ls("notes"))||{}}catch{}
 function put(u,ch){const id=u.split(":")[2];meta={...meta,[id]:{...meta[id],...ch}};let ok=true;try{localStorage.setItem("md-notes",JSON.stringify(meta))}catch{ok=false}if(open===u){sheetMeta();$("saved").textContent=ok?"Enregistré sur cet appareil.":"Impossible d'enregistrer ici."}draw()}
 
 let endT=0;$("crate").addEventListener("scroll",()=>{last=performance.now();if(last>quiet&&!calm()){clearTimeout(calmT);calmT=0;document.body.classList.add("flip")}wake();clearTimeout(endT);endT=setTimeout(wake,180)},{passive:true});
-$("crate").addEventListener("scrollend",wake);addEventListener("pageshow",wake);document.addEventListener("visibilitychange",wake);
+$("crate").addEventListener("scrollend",wake);for(const[t,n]of[[window,"pageshow"],[document,"visibilitychange"]])t.addEventListener(n,()=>{wake();auto()});
 let tapT=0,toastT=0;
 function toast(t,link){clearTimeout(toastT);const e=$("toast");e.textContent=t;if(link){const l=document.createElement("a");l.href=https(link);l.target="_blank";l.rel="noopener";l.textContent="Écouter sur Spotify";e.append(l)}e.hidden=!t;toastT=setTimeout(()=>e.hidden=true,link?7000:2000)}
 $("crate").onclick=e=>{if(!shown.length)return;const b=$("crate").getBoundingClientRect(),W=recs[idx]?.offsetHeight||200,x=e.clientX-b.left,o=x-b.width/2;
@@ -267,6 +269,6 @@ function gate(t){on=!!tok;document.body.classList.toggle("on",on);$("setup").hid
  if(p.get("state")!==ls("st")||!ls("st"))t="La connexion n'a pas pu être vérifiée. Réessayez.";else if(p.has("error"))t="Connexion annulée. Vous pouvez réessayer.";
  else try{await grant({grant_type:"authorization_code",code:p.get("code"),redirect_uri:RU,code_verifier:ls("ver")})}catch{t="Spotify a refusé la connexion. Vérifiez le Client ID et l'adresse de redirection."}
  ls("ver",null);ls("st",null)}
- gate(t);if(on){draw(true);sync(Date.now()-S.at>864e5)}})();
+ gate(t);if(on){draw(true);if(S.at)auto();else sync(false)}})();
 }
 </script></body></html>
