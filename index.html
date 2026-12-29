@@ -151,7 +151,9 @@ label{display:grid;gap:6px}textarea{min-height:90px;resize:vertical}
 const $=i=>document.getElementById(i),KEY="mydisco-v1";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const https=u=>/^https:\/\//.test(u||"")?u:"https://open.spotify.com/";
+/* liens toujours construits depuis l'identifiant Spotify : l'appli refuse l'adresse d'accueil */
+const web=u=>{const m=/^spotify:(track|album|playlist|episode):(\w+)$/.exec(u||"");return m?"https://open.spotify.com/"+m[1]+"/"+m[2]:""};
+const https=u=>web(u)||(/^https:\/\/open\.spotify\.com\/(track|album|playlist|episode)\/\w/.test(u||"")?u:web(Object.keys(S.albums)[0])||"https://open.spotify.com/collection/tracks");
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const BASE=[{id:"tout",name:"Tout"},{id:"alb",name:"Albums enregistrés",u:"/me/albums?limit=50"},{id:"rec",name:"Écoutés récemment",u:"/me/player/recently-played?limit=50",one:1},{id:"like",name:"Titres likés",u:"/me/tracks?limit=50"}];
 let S={albums:{},bacs:{},lists:[],cur:"alb",sort:"ord",at:0};
@@ -196,7 +198,7 @@ const ERR={auth:"La connexion à Spotify a expiré. Reconnectez-vous.",net:"Pas 
 const why=e=>{if(e?.code==="auth")gate();return ERR[e?.code]||"Spotify a renvoyé une erreur. Réessayez dans un instant."};
 function say(t,link){$("msg").hidden=!t;$("mt").textContent=t||"";$("ml").hidden=!link;if(link)$("ml").href=https(link)}
 function put1(al,out){if(!/^spotify:album:/.test(al?.uri||""))return;const im=(al.images||[]).filter(i=>/^https:\/\//.test(i.url)),g=im.find(i=>i.width>=600)||im[0];
- S.albums[al.uri]={uri:al.uri,name:al.name,artist:(al.artists||[]).map(x=>x.name).join(", ")||"Artiste inconnu",url:https(al.external_urls?.spotify),img:g?.url||""};out.push(al.uri)}
+ S.albums[al.uri]={uri:al.uri,name:al.name,artist:(al.artists||[]).map(x=>x.name).join(", ")||"Artiste inconnu",url:web(al.uri),img:g?.url||""};out.push(al.uri)}
 const bacs=()=>[...BASE,...S.lists];
 async function fill(b,force){if(b.id==="tout"||(S.bacs[b.id]&&!force))return;const out=[];let u=b.u||"/playlists/"+b.id.split(":")[2]+"/items?limit=50";
  for(let n=0;u&&n<(b.id==="alb"?100:20);n++){const r=await api(u);for(const x of r?.items||[]){const t=x.item||x.track;put1(x.album||t?.album,out)}u=b.one?null:r?.next}
@@ -224,7 +226,7 @@ let ptry=0;
 const phone=d=>/^smartphone$/i.test(d?.type||""),TYPE={tv:"Télévision",speaker:"Enceinte",computer:"Ordinateur",smartphone:"iPhone ou téléphone",tablet:"Tablette",automobile:"Voiture",castaudio:"Chromecast",castvideo:"Chromecast"};
 let chosen=null,answer=null,links="";
 const devices=async()=>((await api("/me/player/devices"))?.devices||[]).filter(d=>d.id&&!d.is_restricted);
-function ask(D,url){answer?.(null);links=url||"";const P=D.filter(phone);$("vmsg").textContent=P.length?"Choisissez l'appareil qui doit jouer la musique.":"Spotify n'est pas actif sur cet iPhone. Ouvrez-le avec le lien ci-dessous, puis revenez ici : la musique partira sur l'iPhone.";$("vopen").hidden=!!P.length;$("vopen").href=https(url);
+function ask(D,url){answer?.(null);links=url||"";const P=D.filter(phone);$("vmsg").textContent=P.length?"Choisissez l'appareil qui doit jouer la musique.":"Spotify n'est pas actif sur cet iPhone. Ouvrez-le avec le lien ci-dessous, lancez un titre, puis revenez ici sans mettre en pause.";$("vopen").hidden=!!P.length;$("vopen").href=https(url);
  const L=[...P,...D.filter(d=>!phone(d))];$("vother").hidden=!!P.length||!L.length;$("vlist").hidden=!P.length;$("vlist").innerHTML=L.map((d,i)=>`<li><button data-v="${i}"><span></span><span>${esc(d.name)}<br><small>${esc(TYPE[(d.type||"").toLowerCase()]||"Autre appareil")}${d.is_active?", actif":""}</small></span></button></li>`).join("");
  $("vlist").onclick=e=>{const b=e.target.closest("[data-v]");if(b){const d=L[b.dataset.v];chosen={id:d.id,t:Date.now(),other:phone(d)?"":d.name};done(d.id)}};if(!$("dev").open)$("dev").showModal();return new Promise(ok=>answer=ok)}
 function done(v){const f=answer;answer=null;if($("dev").open)$("dev").close();f?.(v)}
@@ -233,10 +235,10 @@ async function where(url){const D=await devices(),P=D.filter(phone);if(chosen&&D
 const stray=()=>on_&&!phone(on_)&&!playing&&!(chosen?.id===on_.id&&Date.now()-chosen.t<72e5);
 async function play(a,track,tell=say,own){if(!on)return;const my=++ptry;tell("Lancement sur Spotify…");let o=own;
  if(!o)try{const U=await chain(a,track);if(U.length)o={uris:U}}catch{}
- let dv;try{dv=await where(a.uri?a.url:"")}catch(e){tell(why(e));return}if(!dv){tell("Lecture annulée.");return}
+ let dv;try{dv=await where(a.uri||a.url)}catch(e){tell(why(e));return}if(!dv){tell("Lecture annulée.");return}
  if(my!==ptry)return;const body=JSON.stringify(o||{context_uri:a.uri,...(track?{offset:{uri:track}}:{})});
  try{await api("/me/player/play?device_id="+encodeURIComponent(dv),{method:"PUT",body});tell(chosen?.id===dv&&chosen.other?"Lecture sur "+chosen.other+".":"C'est parti sur l'iPhone.");setTimeout(now,900)}
- catch(e){tell(e?.code===404?"Cet appareil ne répond plus. Ouvrez Spotify dessus, puis réessayez.":why(e),a.url)}}
+ catch(e){tell(e?.code===404?"Cet appareil ne répond plus. Ouvrez Spotify dessus, puis réessayez.":why(e),a.uri||a.url)}}
 /* file d'attente */
 const NODEV="Lancez d'abord un titre dans Spotify, puis réessayez.";
 async function enqueue(uris,name){if(!uris.length)return;let n=0;if(uris.length>1)toast("Ajout de "+uris.length+" titres…",null,1);
@@ -266,11 +268,11 @@ let drag=false,seekAt=0,endAsk=0;
 const pos=()=>cur?Math.min(cur.duration_ms,cur.at+(playing?Date.now()-cur.seen:0)):0;
 function tick(v){const p=v??pos();if(v===undefined&&!drag)$("fseek").value=p;$("f0").textContent=mmss(p);$("f1").textContent="-"+mmss(cur.duration_ms-p);$("fseek").setAttribute("aria-valuetext",mmss(p)+" sur "+mmss(cur.duration_ms))}
 function paint(){if(!$("full").open||!cur)return;const im=(cur.album?.images||[]).filter(i=>/^https:/.test(i.url)),g=im.find(i=>i.width>=600)||im[0];$("fimg").style.visibility=g?"":"hidden";if(g&&$("fimg").src!==g.url)$("fimg").src=g.url;
- $("ft1").textContent=cur.name;$("fa").textContent=(cur.artists||[]).map(a=>a.name).join(", ");$("flink").href=https(cur.external_urls?.spotify);$("fseek").max=cur.duration_ms;$("frad").disabled=!cur.id;$("fdev").textContent="Écoute sur : "+(on_?phone(on_)?"cet iPhone":on_.name:"appareil inconnu");
+ $("ft1").textContent=cur.name;$("fa").textContent=(cur.artists||[]).map(a=>a.name).join(", ");$("flink").href=https(cur.uri);$("fseek").max=cur.duration_ms;$("frad").disabled=!cur.id;$("fdev").textContent="Écoute sur : "+(on_?phone(on_)?"cet iPhone":on_.name:"appareil inconnu");
  $("fpp").innerHTML=playing?ICO.s:ICO.p;$("fpp").setAttribute("aria-label",playing?"Pause":"Lecture");if(!drag)tick()}
 setInterval(()=>{if(!cur||!$("full").open||drag||document.hidden)return;tick();if(playing&&pos()>=cur.duration_ms&&Date.now()-endAsk>2500){endAsk=Date.now();now()}},500);
 async function seek(ms){if(!cur)return;cur.at=ms;cur.seen=Date.now();try{await api("/me/player/seek?position_ms="+Math.round(ms),{method:"PUT"})}catch(e){toast(e?.code===404?"Ouvrez Spotify et lancez un titre, puis réessayez.":why(e))}setTimeout(now,900)}
-async function ctl(m,p){try{if(p!=="pause"&&stray()){const id=await where(cur?.external_urls?.spotify);if(!id)return;if(id!==on_.id){await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[id],play:true})});await wait(700);if(p==="play"){setTimeout(now,600);return}}}await api("/me/player/"+p,{method:m})}catch(e){toast(e?.code===404?"Ouvrez Spotify et lancez un titre, puis réessayez.":why(e))}setTimeout(now,600)}
+async function ctl(m,p){try{if(p!=="pause"&&stray()){const id=await where(cur?.uri);if(!id)return;if(id!==on_.id){await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[id],play:true})});await wait(700);if(p==="play"){setTimeout(now,600);return}}}await api("/me/player/"+p,{method:m})}catch(e){toast(e?.code===404?"Ouvrez Spotify et lancez un titre, puis réessayez.":why(e))}setTimeout(now,600)}
 setInterval(now,8000);
 
 /* radios : même époque ou même style, à partir d'un titre */
@@ -292,7 +294,7 @@ async function launch(mode){const S0=seed,my=rq;if(!S0)return;const{t,y,g}=S0,er
  if(era)for(const o of mix([0,10,20,30,40])){if(got.length>=25||stop())break;await ask(yr,o)}
  if(my!==rq)return;$("rera").disabled=!y;$("rsty").disabled=!g.length;
  if(got.length<5){$("rmsg").textContent=err?why(err):"Pas assez de titres trouvés. Essayez l'autre radio ou un autre titre.";return}
- const L=[t,...mix(got).slice(0,39)],go=(i,ms)=>play({url:https(L[i].external_urls?.spotify)},null,m=>$("rmsg").textContent=m,{uris:L.slice(i).map(x=>x.uri),position_ms:ms||0});
+ const L=[t,...mix(got).slice(0,39)],go=(i,ms)=>play({url:web(L[i].uri)},null,m=>$("rmsg").textContent=m,{uris:L.slice(i).map(x=>x.uri),position_ms:ms||0});
  $("rlist").innerHTML=L.map((x,i)=>`<li><button data-g="${i}"><span>${i+1}</span><span>${esc(x.name)}<br><small>${esc(x.artists.map(z=>z.name).join(", "))}</small></span><small>${yearOf(x)||""}</small></button><button class="rb" data-q="${i}" aria-label="Ajouter ${esc(x.name)} à la file d'attente">${PLUS}</button></li>`).join("");
  $("rlist").onclick=e=>{const q=e.target.closest("[data-g]");if(q)go(+q.dataset.g);const f=e.target.closest("[data-q]");if(f)enqueue([L[f.dataset.q].uri],L[f.dataset.q].name)};
  const live=cur?.uri===t.uri&&playing?Math.min(cur.at+Date.now()-cur.seen,Math.max(0,t.duration_ms-4000)):0;await go(0,Math.round(live))}
@@ -342,7 +344,7 @@ function go(i,b){if(!shown.length)return;i=Math.max(0,Math.min(shown.length-1,i)
 /* fiche */
 function sheetMeta(){const m=M(open);$("dfav").setAttribute("aria-pressed",!!m.fav);$("dfav").textContent=m.fav?"Retirer des favoris":"Ajouter aux favoris";for(const i of["tags","note"])if(document.activeElement!==$(i))$(i).value=m[i]||""}
 const dsay=t=>{$("dmsg").hidden=!t;$("dmsg").textContent=t};
-async function show(u){const a=S.albums[u];if(!a)return;open=u;$("dslv").innerHTML=real(a);$("dt").textContent=a.name;$("da").textContent=a.artist;$("dlink").href=https(a.url);$("saved").textContent="";dsay("");sheetMeta();
+async function show(u){const a=S.albums[u];if(!a)return;open=u;$("dslv").innerHTML=real(a);$("dt").textContent=a.name;$("da").textContent=a.artist;$("dlink").href=https(a.uri);$("saved").textContent="";dsay("");sheetMeta();
  $("tracks").innerHTML="<li>Lecture des titres…</li>";if(!$("dlg").open)$("dlg").showModal();$("dlg").scrollTop=0;
  try{const T=await tracksOf(u);if(open!==u)return;
  $("tracks").innerHTML=T.map((t,i)=>{const s=Math.round(+t.duration_ms/1000)||0;return`<li><button data-t="${i}"><span>${i+1}</span><span>${esc(t.name)}</span><small>${s?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):""}</small></button><button class="rb" data-q="${i}" aria-label="Ajouter ${esc(t.name)} à la file d'attente">${PLUS}</button><button class="rb" data-r="${i}" aria-label="Radio à partir de ${esc(t.name)}">Radio</button></li>`}).join("")||"<li>Aucun titre renvoyé par Spotify.</li>";
@@ -371,7 +373,7 @@ $("fseek").oninput=e=>{drag=true;if(cur)tick(+e.target.value)};$("fseek").onchan
 $("vother").onclick=()=>{$("vother").hidden=true;$("vlist").hidden=false};$("vclose").onclick=()=>done(null);$("dev").oncancel=e=>{e.preventDefault();done(null)};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("dev").open&&!$("vopen").hidden)setTimeout(()=>{if($("dev").open)$("vagain").click()},900)});
 $("vagain").onclick=async()=>{try{const D=await devices(),P=D.filter(phone),f=answer;if(P.length===1&&f){chosen={id:P[0].id,t:Date.now()};done(P[0].id)}else{answer=null;ask(D,links).then(v=>f?.(v))}}catch(e){toast(why(e))}};
-$("fdev").onclick=async()=>{try{const id=await ask(await devices(),cur?.external_urls?.spotify);if(!id)return;await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[id],play:playing})});toast("Lecture déplacée.");setTimeout(now,1200)}catch(e){toast(why(e))}};
+$("fdev").onclick=async()=>{try{const id=await ask(await devices(),cur?.uri);if(!id)return;await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[id],play:playing})});toast("Lecture déplacée.");setTimeout(now,1200)}catch(e){toast(why(e))}};
 $("bprev").onclick=()=>ctl("POST","previous");$("bnext").onclick=()=>ctl("POST","next");$("bpp").onclick=()=>ctl("PUT",playing?"pause":"play");$("brad").onclick=()=>{if(cur?.id)radio(cur.id)};
 $("bq").onclick=showQ;$("qclose").onclick=()=>$("que").close();$("que").onclose=()=>{qn++};$("qlist").onclick=e=>{const b=e.target.closest("[data-k]");if(b)jump(+b.dataset.k)};
 $("qshuf").onclick=async()=>{try{await api("/me/player/shuffle?state="+!shuf,{method:"PUT"});await wait(500)}catch(e){toast(e?.code===404?NODEV:why(e))}showQ()};
@@ -386,7 +388,7 @@ const tm={};function flush(i){if(tm[i]){clearTimeout(tm[i].t);const{u,v}=tm[i];d
 for(const i of["tags","note"])$(i).oninput=e=>{clearTimeout(tm[i]?.t);tm[i]={u:open,v:e.target.value,t:setTimeout(()=>flush(i),700)}};
 addEventListener("resize",()=>{flatKey="";go(idx,"auto")});
 /* nouvelle version en ligne : rechargement */
-const VER="2026-12-29.11";let vAt=0;$("ver").textContent="Version "+VER;
+const VER="2026-12-29.12";let vAt=0;$("ver").textContent="Version "+VER;
 async function fresher(){if(document.hidden||Date.now()-vAt<3e5||document.querySelector("dialog[open]")||new URLSearchParams(location.search).has("code"))return;vAt=Date.now();
  try{const x=await(await fetch(RU+"?t="+Date.now(),{cache:"no-store"})).text(),m=x.match(/const VER="([^"]+)"/);if(m&&m[1]!==VER&&sessionStorage.getItem("md-v")!==m[1]&&!document.querySelector("dialog[open]")){sessionStorage.setItem("md-v",m[1]);location.replace(RU+"?v="+encodeURIComponent(m[1]))}}catch{}}
 /* démarrage */
