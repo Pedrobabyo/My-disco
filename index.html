@@ -106,7 +106,7 @@ ol li .rb svg{width:20px;height:20px;fill:currentColor;display:block}@media(max-
 <button id="fdev" class="line"></button>
 <div class="ft"><button class="line" id="fq">File d'attente</button><button class="line" id="frad">Radio</button></div></div></dialog>
 <dialog id="dev" aria-labelledby="vt"><div class="body" style="padding-top:26px"><div class="acts" style="justify-content:space-between"><h2 id="vt">Où écouter ?</h2><button class="line" id="vclose">Annuler</button></div>
-<p id="vmsg"></p><a id="vopen" href="https://open.spotify.com/" target="_blank" rel="noopener">Ouvrir Spotify sur cet iPhone</a><ol id="vlist"></ol><button class="line" id="vagain">Chercher à nouveau</button></div></dialog>
+<p id="vmsg"></p><a id="vopen" href="https://open.spotify.com/" target="_blank" rel="noopener">Ouvrir Spotify sur cet iPhone</a><button class="line" id="vother" hidden>Utiliser un autre appareil</button><ol id="vlist"></ol><button class="line" id="vagain">Chercher à nouveau</button></div></dialog>
 <dialog id="que" aria-labelledby="qt"><div class="body" style="padding-top:26px"><div class="acts" style="justify-content:space-between"><h2 id="qt">File d'attente</h2><button class="line" id="qclose">Fermer</button></div>
 <p id="qnow" role="status"></p><div class="acts"><button class="line" id="qshuf" aria-pressed="false" hidden>Aléatoire</button></div><div><h3>À suivre</h3><ol id="qlist"></ol></div></div></dialog>
 <dialog id="rad" aria-labelledby="rt"><div class="body"><div class="acts" style="justify-content:space-between"><h2 id="rt">Lancer une radio</h2><button class="line" id="rclose">Fermer</button></div>
@@ -225,8 +225,8 @@ const phone=d=>/^smartphone$/i.test(d?.type||""),TYPE={tv:"Télévision",speaker
 let chosen=null,answer=null,links="";
 const devices=async()=>((await api("/me/player/devices"))?.devices||[]).filter(d=>d.id&&!d.is_restricted);
 function ask(D,url){answer?.(null);links=url||"";const P=D.filter(phone);$("vmsg").textContent=P.length?"Choisissez l'appareil qui doit jouer la musique.":"Spotify n'est pas actif sur cet iPhone. Ouvrez-le avec le lien ci-dessous, puis revenez ici : la musique partira sur l'iPhone.";$("vopen").hidden=!!P.length;$("vopen").href=https(url);
- const L=[...P,...D.filter(d=>!phone(d))];$("vlist").innerHTML=L.map((d,i)=>`<li><button data-v="${i}"><span></span><span>${esc(d.name)}<br><small>${esc(TYPE[(d.type||"").toLowerCase()]||"Autre appareil")}${d.is_active?", actif":""}</small></span></button></li>`).join("");
- $("vlist").onclick=e=>{const b=e.target.closest("[data-v]");if(b){const d=L[b.dataset.v];chosen={id:d.id,t:Date.now()};done(d.id)}};if(!$("dev").open)$("dev").showModal();return new Promise(ok=>answer=ok)}
+ const L=[...P,...D.filter(d=>!phone(d))];$("vother").hidden=!!P.length||!L.length;$("vlist").hidden=!P.length;$("vlist").innerHTML=L.map((d,i)=>`<li><button data-v="${i}"><span></span><span>${esc(d.name)}<br><small>${esc(TYPE[(d.type||"").toLowerCase()]||"Autre appareil")}${d.is_active?", actif":""}</small></span></button></li>`).join("");
+ $("vlist").onclick=e=>{const b=e.target.closest("[data-v]");if(b){const d=L[b.dataset.v];chosen={id:d.id,t:Date.now(),other:phone(d)?"":d.name};done(d.id)}};if(!$("dev").open)$("dev").showModal();return new Promise(ok=>answer=ok)}
 function done(v){const f=answer;answer=null;if($("dev").open)$("dev").close();f?.(v)}
 async function where(url){const D=await devices(),P=D.filter(phone);if(chosen&&Date.now()-chosen.t<72e5&&D.some(d=>d.id===chosen.id))return chosen.id;if(P.length===1)return P[0].id;return ask(D,url)}
 /* rien ne redémarre sur un autre appareil que l'iPhone sans choix explicite */
@@ -235,7 +235,7 @@ async function play(a,track,tell=say,own){if(!on)return;const my=++ptry;tell("La
  if(!o)try{const U=await chain(a,track);if(U.length)o={uris:U}}catch{}
  let dv;try{dv=await where(a.uri?a.url:"")}catch(e){tell(why(e));return}if(!dv){tell("Lecture annulée.");return}
  if(my!==ptry)return;const body=JSON.stringify(o||{context_uri:a.uri,...(track?{offset:{uri:track}}:{})});
- try{await api("/me/player/play?device_id="+encodeURIComponent(dv),{method:"PUT",body});tell("C'est parti sur Spotify.");setTimeout(now,900)}
+ try{await api("/me/player/play?device_id="+encodeURIComponent(dv),{method:"PUT",body});tell(chosen?.id===dv&&chosen.other?"Lecture sur "+chosen.other+".":"C'est parti sur l'iPhone.");setTimeout(now,900)}
  catch(e){tell(e?.code===404?"Cet appareil ne répond plus. Ouvrez Spotify dessus, puis réessayez.":why(e),a.url)}}
 /* file d'attente */
 const NODEV="Lancez d'abord un titre dans Spotify, puis réessayez.";
@@ -368,7 +368,7 @@ $("chips").onclick=e=>{const b=e.target.closest("[data-b]");if(b)pick(b.dataset.
 $("grid").onclick=e=>{const b=e.target.closest("[data-u]");if(b)show(b.dataset.u)};
 $("bopen").onclick=()=>{if(cur){$("full").showModal();paint();now()}};$("fclose").onclick=()=>$("full").close();$("fprev").onclick=()=>pos()>4000?seek(0):ctl("POST","previous");$("fnext").onclick=()=>ctl("POST","next");$("fpp").onclick=()=>ctl("PUT",playing?"pause":"play");$("fq").onclick=()=>showQ();$("frad").onclick=()=>{if(cur?.id)radio(cur.id)};
 $("fseek").oninput=e=>{drag=true;if(cur)tick(+e.target.value)};$("fseek").onchange=e=>{drag=false;seek(+e.target.value)};
-$("vclose").onclick=()=>done(null);$("dev").oncancel=e=>{e.preventDefault();done(null)};
+$("vother").onclick=()=>{$("vother").hidden=true;$("vlist").hidden=false};$("vclose").onclick=()=>done(null);$("dev").oncancel=e=>{e.preventDefault();done(null)};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("dev").open&&!$("vopen").hidden)setTimeout(()=>{if($("dev").open)$("vagain").click()},900)});
 $("vagain").onclick=async()=>{try{const D=await devices(),P=D.filter(phone),f=answer;if(P.length===1&&f){chosen={id:P[0].id,t:Date.now()};done(P[0].id)}else{answer=null;ask(D,links).then(v=>f?.(v))}}catch(e){toast(why(e))}};
 $("fdev").onclick=async()=>{try{const id=await ask(await devices(),cur?.external_urls?.spotify);if(!id)return;await api("/me/player",{method:"PUT",body:JSON.stringify({device_ids:[id],play:playing})});toast("Lecture déplacée.");setTimeout(now,1200)}catch(e){toast(why(e))}};
@@ -386,7 +386,7 @@ const tm={};function flush(i){if(tm[i]){clearTimeout(tm[i].t);const{u,v}=tm[i];d
 for(const i of["tags","note"])$(i).oninput=e=>{clearTimeout(tm[i]?.t);tm[i]={u:open,v:e.target.value,t:setTimeout(()=>flush(i),700)}};
 addEventListener("resize",()=>{flatKey="";go(idx,"auto")});
 /* nouvelle version en ligne : rechargement */
-const VER="2026-12-29.10";let vAt=0;$("ver").textContent="Version "+VER;
+const VER="2026-12-29.11";let vAt=0;$("ver").textContent="Version "+VER;
 async function fresher(){if(document.hidden||Date.now()-vAt<3e5||document.querySelector("dialog[open]")||new URLSearchParams(location.search).has("code"))return;vAt=Date.now();
  try{const x=await(await fetch(RU+"?t="+Date.now(),{cache:"no-store"})).text(),m=x.match(/const VER="([^"]+)"/);if(m&&m[1]!==VER&&sessionStorage.getItem("md-v")!==m[1]&&!document.querySelector("dialog[open]")){sessionStorage.setItem("md-v",m[1]);location.replace(RU+"?v="+encodeURIComponent(m[1]))}}catch{}}
 /* démarrage */
