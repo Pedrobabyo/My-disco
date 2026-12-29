@@ -79,18 +79,31 @@ h1{font-size:clamp(28px,7vw,46px);line-height:1.05;letter-spacing:-.02em}
 </style>
 <style>
 #bar{position:fixed;inset:auto 0 0 0;z-index:8;background:var(--ink);color:var(--bg);padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));transition:opacity .22s}
-#bar>div{max-width:720px;margin:auto;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}
-#bar img{width:44px;height:44px;border-radius:4px;object-fit:contain}#bar a{color:inherit;text-decoration:none;line-height:1.2}#bar a *{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bar small{opacity:.75;font-size:14px}
+#bar>div{max-width:720px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#bar img{width:44px;height:44px;border-radius:4px;object-fit:contain}#bar #bopen{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:0;line-height:1.2}#bopen span *{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bar small{opacity:.75;font-size:14px}
 #bar nav{display:flex}#bar button{padding:0 10px;min-width:44px}#bar svg{display:block;margin:auto;width:20px;height:20px;fill:currentColor}#bar #brad{border:1.5px solid currentColor;margin-left:4px;font-size:15px}
 body.play footer{padding-bottom:110px}body.play #toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .flip #bar{opacity:0;pointer-events:none}
 @media(orientation:landscape) and (max-height:560px){.on #bar{display:none}body.play #toast{bottom:18px}}
+#full{width:100%;height:100%;max-width:none;max-height:none;background:var(--stage)}
+#full>div{min-height:100%;max-width:520px;margin:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 24px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
+#full .hd{display:flex;justify-content:space-between;align-items:center}#full .hd a{color:inherit}
+#full .hd{order:-1}#fimg{width:min(100%,56dvh);aspect-ratio:1;object-fit:contain;border-radius:8px;margin:auto}
+#full h2{font-size:26px;line-height:1.12}#full p{font-size:18px}
+#fseek{width:100%;height:44px;margin:0;accent-color:var(--ink);display:block}.tm{display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums;margin-top:-6px}
+.ct{display:flex;justify-content:center;align-items:center;gap:22px}.ct button{width:60px;height:60px;padding:0;border-radius:50%}.ct svg{width:30px;height:30px;fill:currentColor;display:block;margin:auto}.ct #fpp{width:76px;height:76px;background:var(--ink);color:var(--bg)}
+.ft{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(orientation:landscape) and (max-height:560px){#full>div{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:28px;row-gap:6px;align-content:center;padding:10px max(24px,env(safe-area-inset-right,0px)) 14px max(24px,env(safe-area-inset-left,0px))}#fimg{grid-row:1/7;order:-1;width:min(80dvh,44vw)}#full h2{font-size:21px}.ct button{width:48px;height:48px}.ct #fpp{width:60px;height:60px}}
 ol li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}ol li button:first-child{flex:1;border:0}ol li .rb{width:auto;display:block;flex:none;color:var(--blue);font-size:15px;padding:0 0 0 14px;border:0}
 ol li .rb svg{width:20px;height:20px;fill:currentColor;display:block}@media(max-width:480px){#bprev{display:none}}
 #rad .body{padding-top:26px}#rad .modes{display:grid;gap:10px}#rad .modes button{text-align:left;padding:12px 16px;border:1.5px solid var(--blue);line-height:1.25}#rad .modes b,#rad .modes span{display:block}#rad .modes button:disabled{opacity:.5;border-color:var(--line)}
 </style>
-<div id="bar" hidden><div><img id="bimg" alt=""><a id="blink" target="_blank" rel="noopener"><b id="bt"></b><small id="ba"></small></a>
+<div id="bar" hidden><div><button id="bopen" aria-label="Ouvrir le lecteur en plein écran"><img id="bimg" alt=""><span><b id="bt"></b><small id="ba"></small></span></button>
 <nav><button id="bprev" aria-label="Titre précédent"><svg viewBox="0 0 20 20"><path d="M4 3h2v14H4zM17 3v14L7 10z"/></svg></button><button id="bpp" aria-label="Lecture ou pause"></button><button id="bnext" aria-label="Titre suivant"><svg viewBox="0 0 20 20"><path d="M14 3h2v14h-2zM3 3v14l10-7z"/></svg></button><button id="bq" aria-label="File d'attente"><svg viewBox="0 0 20 20"><path d="M2 3h16v2H2zM2 8h16v2H2zM2 13h9v2H2zM14 11l5 3.500-5 3.500z"/></svg></button><button id="brad">Radio</button></nav></div></div>
+<dialog id="full" aria-labelledby="ft1"><div><img id="fimg" alt=""><div class="hd"><button class="line" id="fclose">Réduire</button><a id="flink" target="_blank" rel="noopener">Écouter sur Spotify</a></div>
+<div><h2 id="ft1"></h2><p id="fa"></p></div><div><input type="range" id="fseek" min="0" max="1" step="1000" value="0" aria-label="Position dans le titre"><div class="tm"><span id="f0">0:00</span><span id="f1">0:00</span></div></div>
+<div class="ct"><button id="fprev" aria-label="Titre précédent"><svg viewBox="0 0 20 20"><path d="M4 3h2v14H4zM17 3v14L7 10z"/></svg></button><button id="fpp" aria-label="Lecture ou pause"></button><button id="fnext" aria-label="Titre suivant"><svg viewBox="0 0 20 20"><path d="M14 3h2v14h-2zM3 3v14l10-7z"/></svg></button></div>
+<div class="ft"><button class="line" id="fq">File d'attente</button><button class="line" id="frad">Radio</button></div></div></dialog>
 <dialog id="que" aria-labelledby="qt"><div class="body" style="padding-top:26px"><div class="acts" style="justify-content:space-between"><h2 id="qt">File d'attente</h2><button class="line" id="qclose">Fermer</button></div>
 <p id="qnow" role="status"></p><div class="acts"><button class="line" id="qshuf" aria-pressed="false" hidden>Aléatoire</button></div><div><h3>À suivre</h3><ol id="qlist"></ol></div></div></dialog>
 <dialog id="rad" aria-labelledby="rt"><div class="body"><div class="acts" style="justify-content:space-between"><h2 id="rt">Lancer une radio</h2><button class="line" id="rclose">Fermer</button></div>
@@ -230,9 +243,19 @@ let cur=null,playing=false,hold=0;
 const ICO={p:'<svg viewBox="0 0 20 20"><path d="M4 2v16l14-8z"/></svg>',s:'<svg viewBox="0 0 20 20"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>'};
 async function now(){if(!on||document.hidden||Date.now()<hold)return;let p=null;try{p=await api("/me/player")}catch{hold=Date.now()+6e4;return}
  const t=p?.item?.type==="track"?p.item:null;if(t){cur={...t,at:p.progress_ms||0,seen:Date.now()};playing=!!p.is_playing;const im=(t.album?.images||[]).filter(i=>/^https:/.test(i.url)).at(-1);
- $("bt").textContent=t.name;$("ba").textContent=(t.artists||[]).map(a=>a.name).join(", ");$("blink").href=https(t.external_urls?.spotify);if(im&&$("bimg").src!==im.url)$("bimg").src=im.url;$("bimg").style.visibility=im?"":"hidden";
- $("bpp").innerHTML=playing?ICO.s:ICO.p;$("bpp").setAttribute("aria-label",playing?"Pause":"Lecture");$("brad").hidden=!t.id}else cur=null;
+ $("bt").textContent=t.name;$("ba").textContent=(t.artists||[]).map(a=>a.name).join(", ");if(im&&$("bimg").src!==im.url)$("bimg").src=im.url;$("bimg").style.visibility=im?"":"hidden";
+ $("bpp").innerHTML=playing?ICO.s:ICO.p;$("bpp").setAttribute("aria-label",playing?"Pause":"Lecture");$("brad").hidden=!t.id;paint()}else{cur=null;if($("full").open)$("full").close()}
  $("bar").hidden=!t;document.body.classList.toggle("play",!!t)}
+/* lecteur plein écran */
+const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+let drag=false,seekAt=0,endAsk=0;
+const pos=()=>cur?Math.min(cur.duration_ms,cur.at+(playing?Date.now()-cur.seen:0)):0;
+function tick(v){const p=v??pos();if(v===undefined&&!drag)$("fseek").value=p;$("f0").textContent=mmss(p);$("f1").textContent="-"+mmss(cur.duration_ms-p);$("fseek").setAttribute("aria-valuetext",mmss(p)+" sur "+mmss(cur.duration_ms))}
+function paint(){if(!$("full").open||!cur)return;const im=(cur.album?.images||[]).filter(i=>/^https:/.test(i.url)),g=im.find(i=>i.width>=600)||im[0];$("fimg").style.visibility=g?"":"hidden";if(g&&$("fimg").src!==g.url)$("fimg").src=g.url;
+ $("ft1").textContent=cur.name;$("fa").textContent=(cur.artists||[]).map(a=>a.name).join(", ");$("flink").href=https(cur.external_urls?.spotify);$("fseek").max=cur.duration_ms;$("frad").disabled=!cur.id;
+ $("fpp").innerHTML=playing?ICO.s:ICO.p;$("fpp").setAttribute("aria-label",playing?"Pause":"Lecture");if(!drag)tick()}
+setInterval(()=>{if(!cur||!$("full").open||drag||document.hidden)return;tick();if(playing&&pos()>=cur.duration_ms&&Date.now()-endAsk>2500){endAsk=Date.now();now()}},500);
+async function seek(ms){if(!cur)return;cur.at=ms;cur.seen=Date.now();try{await api("/me/player/seek?position_ms="+Math.round(ms),{method:"PUT"})}catch(e){toast(e?.code===404?"Ouvrez Spotify et lancez un titre, puis réessayez.":why(e))}setTimeout(now,900)}
 async function ctl(m,p){try{await api("/me/player/"+p,{method:m})}catch(e){toast(e?.code===404?"Ouvrez Spotify et lancez un titre, puis réessayez.":why(e))}setTimeout(now,600)}
 setInterval(now,8000);
 
@@ -329,6 +352,8 @@ $("rnd").onclick=()=>{if(shown.length<2)return;let i;do i=Math.floor(Math.random
 $("cplay").onclick=()=>{const a=shown[idx];if(a)play(a)};
 $("chips").onclick=e=>{const b=e.target.closest("[data-b]");if(b)pick(b.dataset.b)};
 $("grid").onclick=e=>{const b=e.target.closest("[data-u]");if(b)show(b.dataset.u)};
+$("bopen").onclick=()=>{if(cur){$("full").showModal();paint();now()}};$("fclose").onclick=()=>$("full").close();$("fprev").onclick=()=>pos()>4000?seek(0):ctl("POST","previous");$("fnext").onclick=()=>ctl("POST","next");$("fpp").onclick=()=>ctl("PUT",playing?"pause":"play");$("fq").onclick=()=>showQ();$("frad").onclick=()=>{if(cur?.id)radio(cur.id)};
+$("fseek").oninput=e=>{drag=true;if(cur)tick(+e.target.value)};$("fseek").onchange=e=>{drag=false;seek(+e.target.value)};
 $("bprev").onclick=()=>ctl("POST","previous");$("bnext").onclick=()=>ctl("POST","next");$("bpp").onclick=()=>ctl("PUT",playing?"pause":"play");$("brad").onclick=()=>{if(cur?.id)radio(cur.id)};
 $("bq").onclick=showQ;$("qclose").onclick=()=>$("que").close();$("que").onclose=()=>{qn++};$("qlist").onclick=e=>{const b=e.target.closest("[data-k]");if(b)jump(+b.dataset.k)};
 $("qshuf").onclick=async()=>{try{await api("/me/player/shuffle?state="+!shuf,{method:"PUT"});await wait(500)}catch(e){toast(e?.code===404?NODEV:why(e))}showQ()};
@@ -347,7 +372,7 @@ $("ruri").textContent=RU;$("cid").value=ls("cid")||"";
 $("cpy").onclick=()=>navigator.clipboard.writeText(RU).then(()=>$("cpy").textContent="Copié",()=>$("cpy").textContent="Sélectionnez l'adresse");
 $("setup").onsubmit=e=>{e.preventDefault();const id=$("cid").value.trim();if(!/^[0-9a-f]{32}$/i.test(id)){$("serr").textContent="Le Client ID compte 32 caractères, chiffres et lettres de a à f. Copiez-le depuis le tableau de bord Spotify.";return}login(id).catch(()=>$("serr").textContent="Ouvrez cette page par son adresse https pour vous connecter.")};
 $("out").onclick=()=>{tok=null;for(const k of["tok","ver","st"])ls(k,null);try{localStorage.removeItem(KEY)}catch{}location.reload()};
-function gate(t){on=!!tok;document.body.classList.toggle("on",on);$("setup").hidden=on;$("out").hidden=!on;for(const x of document.querySelectorAll(".tools,.flt,.grid,#sync,#chips,.rack,.front"))x.hidden=!on;if(!on){for(const d of["dlg","rad","que"])if($(d).open)$(d).close();$("bar").hidden=true;document.body.classList.remove("play")}if(t)$("serr").textContent=t}
+function gate(t){on=!!tok;document.body.classList.toggle("on",on);$("setup").hidden=on;$("out").hidden=!on;for(const x of document.querySelectorAll(".tools,.flt,.grid,#sync,#chips,.rack,.front"))x.hidden=!on;if(!on){for(const d of["dlg","rad","que","full"])if($(d).open)$(d).close();$("bar").hidden=true;document.body.classList.remove("play")}if(t)$("serr").textContent=t}
 (async()=>{const p=new URLSearchParams(location.search);let t="";if(p.has("code")||p.has("error")){history.replaceState(null,"",RU);
  if(p.get("state")!==ls("st")||!ls("st"))t="La connexion n'a pas pu être vérifiée. Réessayez.";else if(p.has("error"))t="Connexion annulée. Vous pouvez réessayer.";
  else try{await grant({grant_type:"authorization_code",code:p.get("code"),redirect_uri:RU,code_verifier:ls("ver")})}catch{t="Spotify a refusé la connexion. Vérifiez le Client ID et l'adresse de redirection."}
