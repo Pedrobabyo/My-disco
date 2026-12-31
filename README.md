@@ -17,3 +17,10 @@
 - Le son du lecteur intégré ne démarre que depuis un appui. Ne pas renseigner `mediaSession.metadata` (coupures signalées au verrouillage).
 - Vérifier chaque écran en portrait, petit iPhone et paysage, dans tous les habillages : boutons rognés, menu ou rubrique disparus.
 - Ne pas repousser une rubrique existante en bas de page en ajoutant une nouveauté.
+
+## Direction artistique
+
+- Les pochettes d'abord : entières, jamais recadrées, sans carte autour ni texte dessus.
+- Une seule signature visuelle : la boule à facettes du DJ, teintée par le disque en cours (`--now`).
+- Menu en bas en portrait, à gauche en paysage. Commandes secondaires en icônes nommées (`.ica`), un seul bouton plein par écran.
+- Toute nouveauté se vérifie dans les quatre habillages.

@@ -63,6 +63,10 @@ with sync_playwright() as p:
                     if r!=[False,[]]: bad.append((k,W,T,r))
                     if not g.is_visible('#tabs'): bad.append((k,W,T,'menu disparu'))
                     if T=='mom' and g.locator('#mtiles button').count()!=7: bad.append((k,W,'moments'))
+        g.set_viewport_size({'width':390,'height':844});g.click('[data-tab=alb]');w(500)
+        t('menu en bas, lecteur juste au-dessus',g.evaluate("(()=>{const a=document.querySelector('#tabs').getBoundingClientRect(),b=document.querySelector('#bar').getBoundingClientRect();return Math.abs(a.bottom-innerHeight)<2&&b.bottom<=a.top&&b.bottom>a.top-30})()"))
+        g.evaluate('scrollTo(0,1e6)');w(400);t('le bas de page reste lisible au-dessus du lecteur',g.evaluate("document.querySelector('#ver').getBoundingClientRect().bottom<=document.querySelector('#bar').getBoundingClientRect().top"));g.evaluate('scrollTo(0,0)');w(300)
+        t('chaque bouton à icône a un nom lu à voix haute',g.evaluate("[...document.querySelectorAll('button')].every(b=>b.textContent.trim()||b.getAttribute('aria-label')||b.hidden||b.id==='fpp'||b.id==='bpp')"),g.evaluate("[...document.querySelectorAll('button')].filter(b=>!b.textContent.trim()&&!b.getAttribute('aria-label')).map(b=>b.id||b.outerHTML.slice(0,60))"))
         t('rien de rogné, menu et moments toujours là (36 écrans)',not bad,bad[:6])
         g.set_viewport_size({'width':390,'height':844});g.click('[data-tab=alb]');w(300);miss=0
         for _ in range(6):
@@ -83,6 +87,7 @@ with sync_playwright() as p:
         g.mouse.click(*c());w(1300);g.click('#bkd');w(700);t('Détails ouvre la fiche',g.is_visible('#dlg') and not g.is_visible('#back'));g.click('#close')
         g.locator('#grid button').first.click();w(1300);t('la grille aussi se retourne',g.is_visible('#back'));g.keyboard.press('Escape');w(900);t('Échap referme',not g.is_visible('#back'))
         g.set_viewport_size({'width':844,'height':390});w(900);g.mouse.click(320,150);w(1300);t('paysage : dos lisible',g.is_visible('#back') and g.evaluate(CLIP)==[False,[]],g.evaluate(CLIP));g.screenshot(path='/tmp/v4.png');g.click('#bkx');w(900);g.set_viewport_size({'width':390,'height':844});w(400)
+        g.click('#turn');w(1100);t('le bouton retourner marche aussi',g.is_visible('#back'));g.click('#bkx');w(900)
         g.click('[data-tab=pl]');w(900);g.mouse.click(*c());w(1200);t('une playlist garde sa fiche',g.is_visible('#dlg'));g.click('#close')
         g.click('#bq');w(900);t("file d'attente avec pochettes",g.locator('#qlist img').count()==g.locator('#qlist li').count()>0 and g.locator('#qnow img').count()==1);t("file : rien de rogné",g.evaluate(CLIP)==[False,[]],g.evaluate(CLIP));g.screenshot(path='/tmp/v5.png');t('aucune erreur de page',not g.er,g.er);x.close()
 print(len(OK),'réussis,',len(KO),'échecs',KO);sys.exit(bool(KO))
