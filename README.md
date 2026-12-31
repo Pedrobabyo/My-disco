@@ -1,8 +1,8 @@
 # My-disco
 ## Avant chaque publication
 
-1. `git fetch` puis `git merge --ff-only origin/main` : une autre conversation modifie aussi ce dépôt (Mode DJ, My Clubbing).
-2. `python3 tests/bugs.py` (ou par partie : `lecture`, `reseau`, `integre`, `ecrans`, `retourne`, `avis`, `annee`), puis `python3 tests/horsligne.py` et `python3 tests/mixage.py`. Aucun échec toléré.
+1. `git fetch` puis `git merge --ff-only origin/main` : une autre conversation modifie aussi ce dépôt (bouton DJ).
+2. `python3 tests/bugs.py` (ou par partie : `lecture`, `reseau`, `integre`, `ecrans`, `retourne`, `avis`, `annee`), puis `python3 tests/horsligne.py`. Aucun échec toléré.
 3. Changer `VER` dans `index.html`, sinon l'iPhone garde l'ancienne version.
 4. Tout nouveau bug signalé reçoit d'abord un test dans `tests/bugs.py`, puis sa correction.
 
@@ -31,9 +31,7 @@
 - Avis (`up`, `no`, `noA`), apprentissage (`fb`, `sk`, `hist`, `hr`) et statistiques (`st`) vivent dans `S`, survivent à la déconnexion (`md-vital`) et entrent dans la sauvegarde. Toute nouvelle donnée durable s'ajoute à `VIT`.
 - À la restauration, seules les formes connues sont reprises : ne jamais injecter le contenu d'un fichier sans contrôle.
 
-## Table de mixage (`clubbing.html`)
+## Mixage
 
-- Spotify interdit de mixer ou superposer ses titres et ne donne pas le son : ne jamais l'y brancher. My Disco met Spotify en pause avant d'ouvrir la table.
-- La musique vient d'Audius (API publique, sans clé), des fichiers de l'utilisateur et des morceaux fabriqués. Les titres en ligne restent en mémoire, jamais stockés.
-- Enregistrement bloqué si un morceau en ligne n'est pas sous licence Creative Commons autorisant les dérivés (`recOk`).
-- Décodage à 32 kHz et durée limitée à 9 minutes, pour tenir dans la mémoire de l'iPhone.
+- Le bouton « Bassalte » (nom de scène, modifiable dans les réglages) ouvre djay, seule voie autorisée pour mixer Spotify. My Disco met Spotify en pause avant.
+- L'ancienne table My Clubbing (deux platines, Audius, fichiers) a été retirée à la demande de Pierre ; elle reste dans l'historique, commit `f826632`. Ne pas la remettre sans demande.
