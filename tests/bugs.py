@@ -119,5 +119,5 @@ with sync_playwright() as p:
         for W,H,f in((390,844,'p1'),(375,667,'p2'),(844,390,'p3'),(667,375,'p4')):
             g.set_viewport_size({'width':W,'height':H});w(300);g.click('[data-tab=mom]');w(300);g.click('#bopen');w(300);g.click('#fplt');w(900);r=g.evaluate(CLIP)
             t('platine %dx%d : entière, pochette immobile'%(W,H),r==[False,[]] and g.evaluate("(()=>{const d=document.querySelector('#plt').getBoundingClientRect();if(d.top||d.height!==innerHeight)return false;const q=i=>document.querySelector(i).getBoundingClientRect(),c=q('#pim'),p=q('.pi');return c.top>=0&&c.left>=0&&c.width>90&&Math.abs(c.width-c.height)<1&&p.bottom<=innerHeight+1&&getComputedStyle(document.querySelector('#pim')).animationName==='none'})()"),r);g.screenshot(path='/tmp/%s.png'%f);g.click('#pclose');g.click('#fclose')
-        t('aucune erreur de page',not g.er,g.er);x.close()
+        t('aucune erreur de page avant de quitter',not g.er,g.er);g.set_viewport_size({'width':390,'height':844});g.click('#bopen');w(300);g.click('#fplt');w(500);n=len(log);g.click('#p2');w(2200);t('2e platine : Spotify en pause, puis la table de mixage','clubbing.html?deux=1' in g.url and any('/player/pause' in y[1] for y in log[n:]),g.url);x.close()
 print(len(OK),'réussis,',len(KO),'échecs',KO);sys.exit(bool(KO))

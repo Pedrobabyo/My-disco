@@ -2,7 +2,7 @@
 ## Avant chaque publication
 
 1. `git fetch` puis `git merge --ff-only origin/main` : une autre conversation modifie aussi ce dépôt (Mode DJ, My Clubbing).
-2. `python3 tests/bugs.py` (ou par partie : `lecture`, `reseau`, `integre`, `ecrans`, `retourne`, `avis`, `annee`), puis `python3 tests/horsligne.py`. Aucun échec toléré.
+2. `python3 tests/bugs.py` (ou par partie : `lecture`, `reseau`, `integre`, `ecrans`, `retourne`, `avis`, `annee`), puis `python3 tests/horsligne.py` et `python3 tests/mixage.py`. Aucun échec toléré.
 3. Changer `VER` dans `index.html`, sinon l'iPhone garde l'ancienne version.
 4. Tout nouveau bug signalé reçoit d'abord un test dans `tests/bugs.py`, puis sa correction.
 
@@ -30,3 +30,10 @@
 - `sw.js` garde la page, les polices et les pochettes, jamais l'API Spotify ni la connexion. Une adresse simple s'ouvre depuis l'iPhone puis se met à jour derrière ; une adresse avec `?` passe par le réseau. `tests/horsligne.py` vérifie qu'une nouvelle version s'installe toujours.
 - Avis (`up`, `no`, `noA`), apprentissage (`fb`, `sk`, `hist`, `hr`) et statistiques (`st`) vivent dans `S`, survivent à la déconnexion (`md-vital`) et entrent dans la sauvegarde. Toute nouvelle donnée durable s'ajoute à `VIT`.
 - À la restauration, seules les formes connues sont reprises : ne jamais injecter le contenu d'un fichier sans contrôle.
+
+## Table de mixage (`clubbing.html`)
+
+- Spotify interdit de mixer ou superposer ses titres et ne donne pas le son : ne jamais l'y brancher. My Disco met Spotify en pause avant d'ouvrir la table.
+- La musique vient d'Audius (API publique, sans clé), des fichiers de l'utilisateur et des morceaux fabriqués. Les titres en ligne restent en mémoire, jamais stockés.
+- Enregistrement bloqué si un morceau en ligne n'est pas sous licence Creative Commons autorisant les dérivés (`recOk`).
+- Décodage à 32 kHz et durée limitée à 9 minutes, pour tenir dans la mémoire de l'iPhone.

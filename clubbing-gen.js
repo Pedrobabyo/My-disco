@@ -96,22 +96,24 @@ function pack(st, len, sr) {
   return { st: I, hi, lo };
 }
 /* tempo d'un fichier : attaques des graves, puis autocorrélation */
-function tempo(x, sr) {
+function tempo(x, sr, hint) {
   const hop = Math.round(sr / 200), n = Math.floor(x.length / hop), e = new Float32Array(n); let l = 0, k = Math.min(1, 1100 / sr), pv = 0;
   for (let j = 0; j < n; j++) { let s = 0; for (let i = j * hop; i < (j + 1) * hop; i++) { l += (x[i] - l) * k; s += l * l; } s = Math.log(1e-6 + s / hop); e[j] = Math.max(0, s - pv); pv = s; }
   const fr = sr / hop, a = Math.min(n >> 2, fr * 30) | 0, w = Math.min(n - a, fr * 90) | 0, z = e.subarray(a, a + w); let mean = 0; for (const v of z) mean += v / w;
   const ac = lag => { const i = lag | 0, f = lag - i; let s = 0; for (let j = 0; j + i + 1 < w; j++) s += (z[j] - mean) * ((z[j + i] * (1 - f) + z[j + i + 1] * f) - mean); return s / (w - i); };
   let best = 120, bv = -1e9;
   const score = b => { const p = fr * 60 / b; return (ac(p) + 0.6 * ac(2 * p) + 0.5 * ac(4 * p)) * Math.exp(-0.5 * Math.pow(Math.log2(b / 122) / 0.7, 2)); };
-  for (let b = 72; b < 176; b += 0.5) { const v = score(b); if (v > bv) { bv = v; best = b; } }
-  const c = best; bv = -1e9; for (let b = c - 0.6; b <= c + 0.6; b += 0.05) { const p = fr * 60 / b, v = ac(8 * p) + ac(16 * p); if (v > bv) { bv = v; best = b; } }
+  if (hint >= 60 && hint <= 200) { best = hint; while (best > 176) best /= 2; while (best < 72) best *= 2; } else for (let b = 72; b < 176; b += 0.5) { const v = score(b); if (v > bv) { bv = v; best = b; } }
+  const c = best, w2 = hint ? 1.2 : 0.6; bv = -1e9; for (let b = c - w2; b <= c + w2; b += 0.05) { const p = fr * 60 / b, v = ac(8 * p) + ac(16 * p); if (v > bv) { bv = v; best = b; } }
   best = Math.round(best * 20) / 20; if (Math.abs(best - Math.round(best)) < 0.11) best = Math.round(best);
   const p = fr * 60 / best; let o = 0; bv = -1; for (let q = 0; q < p; q += 0.5) { let s = 0; for (let t = q; t < n - 1; t += p) s += e[t | 0]; if (s > bv) { bv = s; o = q; } }
-  return { bpm: best, b0: o * hop };
+  /* premier temps : celui des quatre où les graves attaquent le plus, toutes les quatre mesures comptées */
+  let bar = 0; bv = -1; for (let j = 0; j < 4; j++) { let s = 0, c4 = 0; for (let t = o + j * p; t < n - 2; t += 4 * p) { s += Math.max(e[t | 0], e[(t | 0) + 1]); c4++; } s /= c4 || 1; if (s > bv * 1.04) { bv = s; bar = j; } }
+  return { bpm: best, b0: Math.round((o + bar * p) * hop) };
 }
 onmessage = ({ data: m }) => {
   try {
-    let r; if (m.track) r = make(m.track); else { const st = [m.ch], sr = m.sr, len = m.ch[0].length, t = m.bpm ? { bpm: m.bpm, b0: m.b0 } : tempo(m.ch[0], sr); r = { st, len, sr, ...t, end: len }; }
+    let r; if (m.track) r = make(m.track); else { const st = [m.ch], sr = m.sr, len = m.ch[0].length, t = m.bpm ? { bpm: m.bpm, b0: m.b0 } : tempo(m.ch[0], sr, m.hint); r = { st, len, sr, ...t, end: len }; }
     const p = pack(r.st, r.len, r.sr);
     postMessage({ id: m.id, ...p, len: r.len, sr: r.sr, bpm: r.bpm, b0: r.b0, end: r.end }, p.st.flat().map(a => a.buffer));
   } catch (e) { postMessage({ id: m.id, err: String(e) }); }
