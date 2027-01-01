@@ -1,5 +1,7 @@
 # Spotify simulé, pour tester My Disco sans compte
 from playwright.sync_api import sync_playwright
+import datetime
+HIER=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=1)).strftime('%Y-%m-%dT12:00:00Z')
 import os,re,json,sys,urllib.parse as U
 IMG="https://i.scdn.co/image/x%d"
 def alb(i): return {"uri":f"spotify:album:a{i*7919}","name":f"Album {i}","artists":[{"name":f"Artiste {i%5}"}],"images":[{"url":IMG%i,"width":640}],"external_urls":{"spotify":"https://open.spotify.com/album/a"}}
@@ -60,8 +62,10 @@ def h2(rt):
     if q.method=='POST' and p.path.endswith('/items'): return j({'snapshot_id':'z'},201)
     if 'api/token' in u: return j({'access_token':'t','refresh_token':'r','expires_in':3600,'scope':SCO[0]})
     if p.path.startswith('/v1/me/top/'): return j({"error":{}},403) if 'top-read' not in SCO[0] else j({"items":[{"id":"ar%d"%(200+i),"name":"Artiste %d"%(200+i)} if 'artists' in p.path else trk(200+i,1998) for i in range(40)]})
+    if p.path=='/v1/me/tracks' and ST.get('likes') is not None:
+        o=int(Q.get('offset',0));N=ST['likes'];return j({"total":N,"items":[{"added_at":"2026-11-01T10:00:00Z","track":dict(trk(1000+i,1990),album=al(200+i%50))} for i in range(o,min(N,o+50))],"next":None})
     if p.path=='/v1/me/tracks': return j({"items":[{"added_at":"2026-11-%02dT10:00:00Z"%(1+i%28),"track":dict(trk(200+i*2,1990+i%20),album=dict(al(200+i*2),id='z'))} for i in range(45)],"next":None})
-    if p.path=='/v1/me/player/recently-played': return j({"items":[{"played_at":"2026-12-29T20:00:00Z","track":dict(trk(210+i,1998),album=al(210+i))} for i in range(9)]})
+    if p.path=='/v1/me/player/recently-played': return j({"items":[{"played_at":HIER,"track":dict(trk(210+i,1998),album=al(210+i))} for i in range(9)]})
     if q.method=='GET' and 'api.spotify.com' in u:
         if p.path=='/v1/me/albums': return j({"items":[{"album":al(i,'single' if i%5==0 else 'album')} for i in range(40)],"next":None})
         if p.path=='/v1/me/playlists': return j({"items":[pl(1),pl(2),pl(3,'leo'),None],"next":None})
