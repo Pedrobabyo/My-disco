@@ -35,3 +35,9 @@
 
 - Le bouton « Hordep » (nom de scène, modifiable dans les réglages) ouvre djay, seule voie autorisée pour mixer Spotify. My Disco met Spotify en pause avant.
 - L'ancienne table My Clubbing (deux platines, Audius, fichiers) a été retirée à la demande de Pierre ; elle reste dans l'historique, commit `f826632`. Ne pas la remettre sans demande.
+
+## Fréquence de l'algorithme
+
+- Écoutes récentes : relevées toutes les 5 minutes appli ouverte et à chaque retour (`count_`, journal `S.rl`). Goûts (`profil_`) : 2 h, ou 10 min dès 8 nouvelles écoutes. Mix et moments : chaque jour, et dès 15 nouvelles écoutes, au plus toutes les 3 h (`due`).
+- File d'attente : l'API ne permet pas d'y retirer un titre. `resuite` relance la suite sans lui seulement si elle est connue exactement ; sinon `sift` le passe à son arrivée, appli au premier plan.
+- `tests/mock.py` ouvre `T_()` pour lire l'état interne : jamais dans l'appli publiée.

@@ -1,6 +1,7 @@
 # Spotify simulé, pour tester My Disco sans compte
 from playwright.sync_api import sync_playwright
 import datetime
+DEB=datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(hours=1)
 HIER=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=1)).strftime('%Y-%m-%dT12:00:00Z')
 import os,re,json,sys,urllib.parse as U
 IMG="https://i.scdn.co/image/x%d"
@@ -37,7 +38,7 @@ def h(rt):
     if '/tracks' in u: return j({"items":[{"uri":"spotify:track:%s-t%d"%(u.split('/')[-2],i),"name":"Titre %d"%i,"duration_ms":200000} for i in range(9)],"next":None})
     if u.endswith('/me'): return j({"id":"me","display_name":"Pierre","images":[{"url":IMG%77,"width":300}]})
     if 'mydisco.test' in u and ST.get('v') and '?t=' in u: return rt.fulfill(body='const VER="2099"',content_type='text/html')
-    if 'mydisco.test' in u: return rt.fulfill(path=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html'),content_type='text/html')
+    if 'mydisco.test' in u: return rt.fulfill(body=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html'),encoding='utf8').read().replace('/* démarrage */','window.T_=c=>eval(c);',1),content_type='text/html; charset=utf-8')
     rt.abort()
 old=h;G={'n':0}
 def al(i,ty='album'):
@@ -65,7 +66,17 @@ def h2(rt):
     if p.path=='/v1/me/tracks' and ST.get('likes') is not None:
         o=int(Q.get('offset',0));N=ST['likes'];return j({"total":N,"items":[{"added_at":"2026-11-01T10:00:00Z","track":dict(trk(1000+i,1990),album=al(200+i%50))} for i in range(o,min(N,o+50))],"next":None})
     if p.path=='/v1/me/tracks': return j({"items":[{"added_at":"2026-11-%02dT10:00:00Z"%(1+i%28),"track":dict(trk(200+i*2,1990+i%20),album=dict(al(200+i*2),id='z'))} for i in range(45)],"next":None})
-    if p.path=='/v1/me/player/recently-played': return j({"items":[{"played_at":HIER,"track":dict(trk(210+i,1998),album=al(210+i))} for i in range(9)]})
+    if ST.get('file') is not None and p.path.startswith('/v1/me/player'):
+        F=ST['file'];tk=lambda u:dict(trk(int(u.split(':k')[1]),1990),album=al(200+int(u.split(':k')[1])%50))
+        if p.path.endswith('/queue') and q.method=='GET': return j({"currently_playing":tk(F[0]),"queue":[tk(x) for x in F[1:21]]})
+        if p.path.endswith('/queue') and q.method=='POST': log.append((q.method,u,None));F.insert(1,Q['uri']);return rt.fulfill(status=204,headers=c)
+        if p.path.endswith('/next'): log.append((q.method,u,None));F.pop(0);return rt.fulfill(status=204,headers=c)
+        if p.path.endswith('/play') and q.method=='PUT':
+            b=json.loads(q.post_data or '{}');log.append((q.method,u,q.post_data))
+            if b.get('uris'): ST['file']=list(b['uris'])
+            return rt.fulfill(status=204,headers=c)
+        if p.path=='/v1/me/player' and q.method=='GET': return j({"device":{"id":"ph","name":"iPhone","type":"Smartphone"},"is_playing":True,"progress_ms":ST.get('pos',60000),"repeat_state":"off","shuffle_state":False,"context":None,"item":tk(F[0])})
+    if p.path=='/v1/me/player/recently-played': return j({"items":[{"played_at":(DEB+datetime.timedelta(seconds=ST['rec']*10-240*i)).strftime('%Y-%m-%dT%H:%M:%S.%fZ'),"track":dict(trk(ST['rec']+i%5,1998),album=al(ST['rec']%90+i%5))} for i in range(40)]}) if ST.get('rec') else j({"items":[{"played_at":HIER,"track":dict(trk(210+i,1998),album=al(210+i))} for i in range(9)]})
     if q.method=='GET' and 'api.spotify.com' in u:
         if p.path=='/v1/me/albums': return j({"items":[{"album":al(i,'single' if i%5==0 else 'album')} for i in range(40)],"next":None})
         if p.path=='/v1/me/playlists': return j({"items":[pl(1),pl(2),pl(3,'leo'),None],"next":None})
